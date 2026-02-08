@@ -1,0 +1,67 @@
+# Docker Compose Override for Local Development
+# This file is automatically merged with docker-compose.yml
+# Use this for development-specific configurations
+
+services:
+  # Development overrides for API Gateway
+  api-gateway:
+    environment:
+      # Enable debug logging in development
+      LOG_LEVEL: debug
+      # Enable Swagger in development
+      SWAGGER_ENABLED: "true"
+    volumes:
+      - ./services/gateway:/app
+      - uploads-data:/uploads
+
+  # Development overrides for Auth Service
+  auth-service:
+    environment:
+      LOG_LEVEL: debug
+    volumes:
+      - ./services/auth:/app
+      - uploads-data:/uploads
+
+  # Development overrides for Cinema Service
+  cinema-service:
+    environment:
+      LOG_LEVEL: debug
+    volumes:
+      - ./services/cinema:/app
+      - uploads-data:/uploads
+
+  # Development overrides for Rating Service
+  rating-service:
+    environment:
+      LOG_LEVEL: debug
+    volumes:
+      - ./services/rating:/app
+
+  # Development overrides for User Service
+  user-service:
+    environment:
+      LOG_LEVEL: debug
+    volumes:
+      - ./services/user:/app
+
+  # Expose PostgreSQL ports for local development tools
+  postgres-auth:
+    ports:
+      - "5432:5432"
+
+  postgres-cinema:
+    ports:
+      - "5433:5432"
+
+  postgres-rating:
+    ports:
+      - "5434:5432"
+
+  postgres-user:
+    ports:
+      - "5435:5432"
+
+  # Expose Redis port for local development tools
+  redis:
+    ports:
+      - "6379:6379"

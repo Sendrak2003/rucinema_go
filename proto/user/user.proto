@@ -1,0 +1,183 @@
+syntax = "proto3";
+
+package user;
+
+option go_package = "github.com/rucinema/proto/user";
+
+import "google/protobuf/timestamp.proto";
+
+// User Service - Управление пользовательскими данными (избранное, загрузки)
+service UserService {
+  // Favorites
+  rpc AddToFavorites(AddToFavoritesRequest) returns (AddToFavoritesResponse);
+  rpc RemoveFromFavorites(RemoveFromFavoritesRequest) returns (RemoveFromFavoritesResponse);
+  rpc GetFavorites(GetFavoritesRequest) returns (GetFavoritesResponse);
+  rpc IsFavorite(IsFavoriteRequest) returns (IsFavoriteResponse);
+  rpc GetFavoriteCount(GetFavoriteCountRequest) returns (GetFavoriteCountResponse);
+  
+  // Downloads
+  rpc RecordDownload(RecordDownloadRequest) returns (RecordDownloadResponse);
+  rpc GetDownloadHistory(GetDownloadHistoryRequest) returns (GetDownloadHistoryResponse);
+  rpc GetDownloadCount(GetDownloadCountRequest) returns (GetDownloadCountResponse);
+  rpc DeleteDownloadHistory(DeleteDownloadHistoryRequest) returns (DeleteDownloadHistoryResponse);
+  
+  // User data management
+  rpc GetUserStats(GetUserStatsRequest) returns (GetUserStatsResponse);
+  rpc ExportUserData(ExportUserDataRequest) returns (ExportUserDataResponse);
+  rpc DeleteUserData(DeleteUserDataRequest) returns (DeleteUserDataResponse);
+  
+  // Health check
+  rpc HealthCheck(HealthCheckRequest) returns (HealthCheckResponse);
+}
+
+// Favorite messages
+message Favorite {
+  string id = 1;
+  string movie_id = 2;
+  string user_id = 3;
+  google.protobuf.Timestamp added_at = 4;
+  
+  // Relations (опционально)
+  optional string movie_title = 5;
+  optional string movie_cover = 6;
+}
+
+message AddToFavoritesRequest {
+  string user_id = 1;
+  string movie_id = 2;
+}
+
+message AddToFavoritesResponse {
+  Favorite favorite = 1;
+}
+
+message RemoveFromFavoritesRequest {
+  string user_id = 1;
+  string movie_id = 2;
+}
+
+message RemoveFromFavoritesResponse {
+  bool success = 1;
+}
+
+message GetFavoritesRequest {
+  string user_id = 1;
+}
+
+message GetFavoritesResponse {
+  repeated Favorite favorites = 1;
+}
+
+message IsFavoriteRequest {
+  string user_id = 1;
+  string movie_id = 2;
+}
+
+message IsFavoriteResponse {
+  bool is_favorite = 1;
+}
+
+message GetFavoriteCountRequest {
+  string user_id = 1;
+}
+
+message GetFavoriteCountResponse {
+  int32 count = 1;
+}
+
+// Download messages
+message Download {
+  string id = 1;
+  string movie_id = 2;
+  string user_id = 3;
+  google.protobuf.Timestamp download_date = 4;
+  
+  // Relations (опционально)
+  optional string movie_title = 5;
+  optional string movie_cover = 6;
+}
+
+message RecordDownloadRequest {
+  string user_id = 1;
+  string movie_id = 2;
+}
+
+message RecordDownloadResponse {
+  Download download = 1;
+}
+
+message GetDownloadHistoryRequest {
+  string user_id = 1;
+  optional int32 limit = 2;
+  optional int32 offset = 3;
+}
+
+message GetDownloadHistoryResponse {
+  repeated Download downloads = 1;
+  int32 total = 2;
+}
+
+message GetDownloadCountRequest {
+  string user_id = 1;
+}
+
+message GetDownloadCountResponse {
+  int32 count = 1;
+}
+
+message DeleteDownloadHistoryRequest {
+  string user_id = 1;
+}
+
+message DeleteDownloadHistoryResponse {
+  bool success = 1;
+}
+
+// User stats messages
+message UserStats {
+  string user_id = 1;
+  int32 favorite_count = 2;
+  int32 download_count = 3;
+  google.protobuf.Timestamp last_activity = 4;
+  optional string most_watched_genre = 5;
+}
+
+message GetUserStatsRequest {
+  string user_id = 1;
+}
+
+message GetUserStatsResponse {
+  UserStats stats = 1;
+}
+
+// User data export messages
+message UserDataExport {
+  string user_id = 1;
+  repeated Favorite favorites = 2;
+  repeated Download downloads = 3;
+  google.protobuf.Timestamp exported_at = 4;
+}
+
+message ExportUserDataRequest {
+  string user_id = 1;
+}
+
+message ExportUserDataResponse {
+  UserDataExport data = 1;
+}
+
+message DeleteUserDataRequest {
+  string user_id = 1;
+}
+
+message DeleteUserDataResponse {
+  bool success = 1;
+}
+
+// Health check
+message HealthCheckRequest {}
+
+message HealthCheckResponse {
+  string status = 1;
+  bool database_connected = 2;
+}

@@ -1,0 +1,488 @@
+# Docker Compose configuration for RuCinema microservices development environment
+# Includes: PostgreSQL, Redis, Redis Insight, and all microservices
+
+networks:
+  rucinema-network:
+    driver: bridge
+    name: rucinema-network
+
+volumes:
+  # PostgreSQL data persistence
+  postgres-auth-data:
+    name: rucinema-postgres-auth-data
+  postgres-cinema-data:
+    name: rucinema-postgres-cinema-data
+  postgres-rating-data:
+    name: rucinema-postgres-rating-data
+  postgres-user-data:
+    name: rucinema-postgres-user-data
+  
+  # Redis data persistence
+  redis-data:
+    name: rucinema-redis-data
+  
+  # File uploads persistence
+  uploads-data:
+    name: rucinema-uploads-data
+
+services:
+  # PostgreSQL Database for Auth Service
+  postgres-auth:
+    image: postgres:15-alpine
+    container_name: rucinema-postgres-auth
+    environment:
+      POSTGRES_DB: ${AUTH_DB_NAME:-rucinema_auth}
+      POSTGRES_USER: ${AUTH_DB_USER:-rucinema_auth_user}
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:-auth_password_dev}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=en_US.UTF-8"
+    volumes:
+      - postgres-auth-data:/var/lib/postgresql/data
+    networks:
+      - rucinema-network
+    ports:
+      - "${AUTH_DB_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${AUTH_DB_USER:-rucinema_auth_user} -d ${AUTH_DB_NAME:-rucinema_auth}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  # PostgreSQL Database for Cinema Service
+  postgres-cinema:
+    image: postgres:15-alpine
+    container_name: rucinema-postgres-cinema
+    environment:
+      POSTGRES_DB: ${CINEMA_DB_NAME:-rucinema_cinema}
+      POSTGRES_USER: ${CINEMA_DB_USER:-rucinema_cinema_user}
+      POSTGRES_PASSWORD: ${CINEMA_DB_PASSWORD:-cinema_password_dev}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=en_US.UTF-8"
+    volumes:
+      - postgres-cinema-data:/var/lib/postgresql/data
+    networks:
+      - rucinema-network
+    ports:
+      - "${CINEMA_DB_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${CINEMA_DB_USER:-rucinema_cinema_user} -d ${CINEMA_DB_NAME:-rucinema_cinema}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  # PostgreSQL Database for Rating Service
+  postgres-rating:
+    image: postgres:15-alpine
+    container_name: rucinema-postgres-rating
+    environment:
+      POSTGRES_DB: ${RATING_DB_NAME:-rucinema_rating}
+      POSTGRES_USER: ${RATING_DB_USER:-rucinema_rating_user}
+      POSTGRES_PASSWORD: ${RATING_DB_PASSWORD:-rating_password_dev}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=en_US.UTF-8"
+    volumes:
+      - postgres-rating-data:/var/lib/postgresql/data
+    networks:
+      - rucinema-network
+    ports:
+      - "${RATING_DB_PORT:-5434}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${RATING_DB_USER:-rucinema_rating_user} -d ${RATING_DB_NAME:-rucinema_rating}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  # PostgreSQL Database for User Service
+  postgres-user:
+    image: postgres:15-alpine
+    container_name: rucinema-postgres-user
+    environment:
+      POSTGRES_DB: ${USER_DB_NAME:-rucinema_user}
+      POSTGRES_USER: ${USER_DB_USER:-rucinema_user_user}
+      POSTGRES_PASSWORD: ${USER_DB_PASSWORD:-user_password_dev}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=en_US.UTF-8"
+    volumes:
+      - postgres-user-data:/var/lib/postgresql/data
+    networks:
+      - rucinema-network
+    ports:
+      - "${USER_DB_PORT:-5435}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${USER_DB_USER:-rucinema_user_user} -d ${USER_DB_NAME:-rucinema_user}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  # Redis - Central storage for caching, sessions, rate limiting, pub/sub, and distributed locks
+  redis:
+    image: redis:7-alpine
+    container_name: rucinema-redis
+    command: >
+      redis-server
+      --maxmemory ${REDIS_MAX_MEMORY:-256mb}
+      --maxmemory-policy allkeys-lru
+      --appendonly yes
+      --appendfsync everysec
+      --save 900 1
+      --save 300 10
+      --save 60 10000
+    volumes:
+      - redis-data:/data
+    networks:
+      - rucinema-network
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+  # Redis Insight - Redis monitoring and management tool for development
+  redis-insight:
+    image: redislabs/redisinsight:latest
+    container_name: rucinema-redis-insight
+    environment:
+      - RITRUSTEDORIGINS=http://localhost:8001
+    networks:
+      - rucinema-network
+    ports:
+      - "${REDIS_INSIGHT_PORT:-8001}:8001"
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Auth Service - gRPC microservice for authentication and authorization
+  auth-service:
+    build:
+      context: .
+      dockerfile: services/auth/Dockerfile
+    container_name: rucinema-auth-service
+    environment:
+      # Service configuration
+      SERVICE_NAME: auth-service
+      SERVICE_PORT: ${AUTH_SERVICE_PORT:-50051}
+      
+      # Database configuration
+      DB_HOST: postgres-auth
+      DB_PORT: 5432
+      DB_NAME: ${AUTH_DB_NAME:-rucinema_auth}
+      DB_USER: ${AUTH_DB_USER:-rucinema_auth_user}
+      DB_PASSWORD: ${AUTH_DB_PASSWORD:-auth_password_dev}
+      DB_SSL_MODE: disable
+      DB_MAX_OPEN_CONNS: ${DB_MAX_OPEN_CONNS:-25}
+      DB_MAX_IDLE_CONNS: ${DB_MAX_IDLE_CONNS:-5}
+      DB_CONN_MAX_LIFETIME: ${DB_CONN_MAX_LIFETIME:-5m}
+      
+      # Redis configuration
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDIS_DB: ${AUTH_REDIS_DB:-0}
+      REDIS_POOL_SIZE: ${REDIS_POOL_SIZE:-10}
+      REDIS_MIN_IDLE_CONNS: ${REDIS_MIN_IDLE_CONNS:-2}
+      REDIS_POOL_TIMEOUT: ${REDIS_POOL_TIMEOUT:-4s}
+      REDIS_IDLE_TIMEOUT: ${REDIS_IDLE_TIMEOUT:-5m}
+      REDIS_MAX_RETRIES: ${REDIS_MAX_RETRIES:-3}
+      
+      # JWT configuration
+      JWT_SECRET: ${JWT_SECRET:-dev_jwt_secret_change_in_production}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-24h}
+      
+      # Session configuration
+      SESSION_TTL: ${SESSION_TTL:-24h}
+      UPLOAD_SESSION_TTL: ${UPLOAD_SESSION_TTL:-1h}
+      
+      # File upload configuration
+      UPLOAD_PATH: /uploads/users
+      MAX_UPLOAD_SIZE: ${MAX_USER_PHOTO_SIZE:-5242880}
+      ALLOWED_FILE_TYPES: jpg,jpeg,png,gif
+      
+      # Lock configuration
+      USER_LOCK_TTL: ${USER_LOCK_TTL:-30s}
+      EMAIL_LOCK_TTL: ${EMAIL_LOCK_TTL:-10s}
+      
+      # Logging
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOG_FORMAT: json
+    volumes:
+      - uploads-data:/uploads
+    networks:
+      - rucinema-network
+    ports:
+      - "${AUTH_SERVICE_PORT:-50051}:50051"
+    depends_on:
+      postgres-auth:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "grpc_health_probe", "-addr=:50051"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+
+  # Cinema Service - gRPC microservice for movies, actors, directors, and reference data
+  cinema-service:
+    build:
+      context: .
+      dockerfile: services/cinema/Dockerfile
+    container_name: rucinema-cinema-service
+    environment:
+      # Service configuration
+      SERVICE_NAME: cinema-service
+      SERVICE_PORT: ${CINEMA_SERVICE_PORT:-50052}
+      
+      # Database configuration
+      DB_HOST: postgres-cinema
+      DB_PORT: 5432
+      DB_NAME: ${CINEMA_DB_NAME:-rucinema_cinema}
+      DB_USER: ${CINEMA_DB_USER:-rucinema_cinema_user}
+      DB_PASSWORD: ${CINEMA_DB_PASSWORD:-cinema_password_dev}
+      DB_SSL_MODE: disable
+      DB_MAX_OPEN_CONNS: ${DB_MAX_OPEN_CONNS:-25}
+      DB_MAX_IDLE_CONNS: ${DB_MAX_IDLE_CONNS:-5}
+      DB_CONN_MAX_LIFETIME: ${DB_CONN_MAX_LIFETIME:-5m}
+      
+      # Redis configuration
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDIS_DB: ${CINEMA_REDIS_DB:-1}
+      REDIS_POOL_SIZE: ${REDIS_POOL_SIZE:-10}
+      REDIS_MIN_IDLE_CONNS: ${REDIS_MIN_IDLE_CONNS:-2}
+      REDIS_POOL_TIMEOUT: ${REDIS_POOL_TIMEOUT:-4s}
+      REDIS_IDLE_TIMEOUT: ${REDIS_IDLE_TIMEOUT:-5m}
+      REDIS_MAX_RETRIES: ${REDIS_MAX_RETRIES:-3}
+      
+      # Cache TTL configuration
+      MOVIE_LIST_TTL: ${MOVIE_LIST_TTL:-5m}
+      MOVIE_DETAILS_TTL: ${MOVIE_DETAILS_TTL:-10m}
+      GENRES_TTL: ${GENRES_TTL:-1h}
+      COUNTRIES_TTL: ${COUNTRIES_TTL:-1h}
+      ACTORS_TTL: ${ACTORS_TTL:-30m}
+      DIRECTORS_TTL: ${DIRECTORS_TTL:-30m}
+      
+      # File upload configuration
+      UPLOAD_PATH: /uploads/movies
+      MAX_UPLOAD_SIZE: ${MAX_MOVIE_POSTER_SIZE:-10485760}
+      ALLOWED_FILE_TYPES: jpg,jpeg,png,gif
+      
+      # Lock configuration
+      MOVIE_LOCK_TTL: ${MOVIE_LOCK_TTL:-30s}
+      
+      # Logging
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOG_FORMAT: json
+    volumes:
+      - uploads-data:/uploads
+    networks:
+      - rucinema-network
+    ports:
+      - "${CINEMA_SERVICE_PORT:-50052}:50052"
+    depends_on:
+      postgres-cinema:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "grpc_health_probe", "-addr=:50052"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+
+  # Rating Service - gRPC microservice for ratings, reviews, and comments
+  rating-service:
+    build:
+      context: .
+      dockerfile: services/rating/Dockerfile
+    container_name: rucinema-rating-service
+    environment:
+      # Service configuration
+      SERVICE_NAME: rating-service
+      SERVICE_PORT: ${RATING_SERVICE_PORT:-50053}
+      
+      # Database configuration
+      DB_HOST: postgres-rating
+      DB_PORT: 5432
+      DB_NAME: ${RATING_DB_NAME:-rucinema_rating}
+      DB_USER: ${RATING_DB_USER:-rucinema_rating_user}
+      DB_PASSWORD: ${RATING_DB_PASSWORD:-rating_password_dev}
+      DB_SSL_MODE: disable
+      DB_MAX_OPEN_CONNS: ${DB_MAX_OPEN_CONNS:-25}
+      DB_MAX_IDLE_CONNS: ${DB_MAX_IDLE_CONNS:-5}
+      DB_CONN_MAX_LIFETIME: ${DB_CONN_MAX_LIFETIME:-5m}
+      
+      # Redis configuration
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDIS_DB: ${RATING_REDIS_DB:-2}
+      REDIS_POOL_SIZE: ${REDIS_POOL_SIZE:-10}
+      REDIS_MIN_IDLE_CONNS: ${REDIS_MIN_IDLE_CONNS:-2}
+      REDIS_POOL_TIMEOUT: ${REDIS_POOL_TIMEOUT:-4s}
+      REDIS_IDLE_TIMEOUT: ${REDIS_IDLE_TIMEOUT:-5m}
+      REDIS_MAX_RETRIES: ${REDIS_MAX_RETRIES:-3}
+      
+      # Logging
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOG_FORMAT: json
+    networks:
+      - rucinema-network
+    ports:
+      - "${RATING_SERVICE_PORT:-50053}:50053"
+    depends_on:
+      postgres-rating:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "grpc_health_probe", "-addr=:50053"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+
+  # User Service - gRPC microservice for favorites and downloads
+  user-service:
+    build:
+      context: .
+      dockerfile: services/user/Dockerfile
+    container_name: rucinema-user-service
+    environment:
+      # Service configuration
+      SERVICE_NAME: user-service
+      SERVICE_PORT: ${USER_SERVICE_PORT:-50054}
+      
+      # Database configuration
+      DB_HOST: postgres-user
+      DB_PORT: 5432
+      DB_NAME: ${USER_DB_NAME:-rucinema_user}
+      DB_USER: ${USER_DB_USER:-rucinema_user_user}
+      DB_PASSWORD: ${USER_DB_PASSWORD:-user_password_dev}
+      DB_SSL_MODE: disable
+      DB_MAX_OPEN_CONNS: ${DB_MAX_OPEN_CONNS:-25}
+      DB_MAX_IDLE_CONNS: ${DB_MAX_IDLE_CONNS:-5}
+      DB_CONN_MAX_LIFETIME: ${DB_CONN_MAX_LIFETIME:-5m}
+      
+      # Redis configuration
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDIS_DB: ${USER_REDIS_DB:-3}
+      REDIS_POOL_SIZE: ${REDIS_POOL_SIZE:-10}
+      REDIS_MIN_IDLE_CONNS: ${REDIS_MIN_IDLE_CONNS:-2}
+      REDIS_POOL_TIMEOUT: ${REDIS_POOL_TIMEOUT:-4s}
+      REDIS_IDLE_TIMEOUT: ${REDIS_IDLE_TIMEOUT:-5m}
+      REDIS_MAX_RETRIES: ${REDIS_MAX_RETRIES:-3}
+      
+      # Logging
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOG_FORMAT: json
+    networks:
+      - rucinema-network
+    ports:
+      - "${USER_SERVICE_PORT:-50054}:50054"
+    depends_on:
+      postgres-user:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "grpc_health_probe", "-addr=:50054"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+
+  # API Gateway - REST API gateway with Gin framework
+  api-gateway:
+    build:
+      context: .
+      dockerfile: services/gateway/Dockerfile
+    container_name: rucinema-api-gateway
+    environment:
+      # Service configuration
+      SERVICE_NAME: api-gateway
+      SERVICE_PORT: ${GATEWAY_PORT:-8080}
+      
+      # gRPC service endpoints
+      AUTH_SERVICE_URL: auth-service:50051
+      CINEMA_SERVICE_URL: cinema-service:50052
+      RATING_SERVICE_URL: rating-service:50053
+      USER_SERVICE_URL: user-service:50054
+      
+      # Redis configuration for rate limiting
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDIS_DB: ${GATEWAY_REDIS_DB:-4}
+      REDIS_POOL_SIZE: ${REDIS_POOL_SIZE:-10}
+      REDIS_MIN_IDLE_CONNS: ${REDIS_MIN_IDLE_CONNS:-2}
+      REDIS_POOL_TIMEOUT: ${REDIS_POOL_TIMEOUT:-4s}
+      REDIS_IDLE_TIMEOUT: ${REDIS_IDLE_TIMEOUT:-5m}
+      REDIS_MAX_RETRIES: ${REDIS_MAX_RETRIES:-3}
+      
+      # Rate limiting configuration
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      RATE_LIMIT_IP_REQUESTS: ${RATE_LIMIT_IP_REQUESTS:-100}
+      RATE_LIMIT_IP_WINDOW: ${RATE_LIMIT_IP_WINDOW:-1h}
+      RATE_LIMIT_USER_REQUESTS: ${RATE_LIMIT_USER_REQUESTS:-1000}
+      RATE_LIMIT_USER_WINDOW: ${RATE_LIMIT_USER_WINDOW:-1h}
+      RATE_LIMIT_AUTH_REQUESTS: ${RATE_LIMIT_AUTH_REQUESTS:-5}
+      RATE_LIMIT_AUTH_WINDOW: ${RATE_LIMIT_AUTH_WINDOW:-1m}
+      
+      # CORS configuration
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:8080}
+      CORS_ALLOWED_METHODS: ${CORS_ALLOWED_METHODS:-GET,POST,PUT,DELETE,OPTIONS}
+      CORS_ALLOWED_HEADERS: ${CORS_ALLOWED_HEADERS:-Origin,Content-Type,Accept,Authorization}
+      CORS_ALLOW_CREDENTIALS: ${CORS_ALLOW_CREDENTIALS:-true}
+      
+      # Static files configuration
+      STATIC_FILES_PATH: /uploads
+      STATIC_FILES_URL_PREFIX: /uploads
+      
+      # Logging
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOG_FORMAT: json
+      
+      # Swagger
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
+    volumes:
+      - uploads-data:/uploads
+    networks:
+      - rucinema-network
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      cinema-service:
+        condition: service_healthy
+      rating-service:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped

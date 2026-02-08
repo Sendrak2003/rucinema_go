@@ -1,0 +1,212 @@
+syntax = "proto3";
+
+package rating;
+
+option go_package = "github.com/rucinema/proto/rating";
+
+import "google/protobuf/timestamp.proto";
+
+// Rating Service - Управление рейтингами, отзывами и комментариями
+service RatingService {
+  // Ratings
+  rpc AddRating(AddRatingRequest) returns (AddRatingResponse);
+  rpc UpdateRating(UpdateRatingRequest) returns (UpdateRatingResponse);
+  rpc GetRatings(GetRatingsRequest) returns (GetRatingsResponse);
+  rpc GetUserRatings(GetUserRatingsRequest) returns (GetRatingsResponse);
+  rpc GetAverageRating(GetAverageRatingRequest) returns (GetAverageRatingResponse);
+  rpc DeleteRating(DeleteRatingRequest) returns (DeleteRatingResponse);
+  
+  // Reviews
+  rpc AddReview(AddReviewRequest) returns (AddReviewResponse);
+  rpc UpdateReview(UpdateReviewRequest) returns (UpdateReviewResponse);
+  rpc GetReviews(GetReviewsRequest) returns (GetReviewsResponse);
+  rpc GetUserReviews(GetUserReviewsRequest) returns (GetReviewsResponse);
+  rpc DeleteReview(DeleteReviewRequest) returns (DeleteReviewResponse);
+  
+  // Comments
+  rpc AddComment(AddCommentRequest) returns (AddCommentResponse);
+  rpc UpdateComment(UpdateCommentRequest) returns (UpdateCommentResponse);
+  rpc GetComments(GetCommentsRequest) returns (GetCommentsResponse);
+  rpc GetUserComments(GetUserCommentsRequest) returns (GetCommentsResponse);
+  rpc DeleteComment(DeleteCommentRequest) returns (DeleteCommentResponse);
+  
+  // Health check
+  rpc HealthCheck(HealthCheckRequest) returns (HealthCheckResponse);
+}
+
+// Rating messages
+message Rating {
+  string id = 1;
+  string movie_id = 2;
+  string user_id = 3;
+  int32 rating_count = 4; // 1-10
+  google.protobuf.Timestamp rating_date = 5;
+}
+
+message AddRatingRequest {
+  string movie_id = 1;
+  string user_id = 2;
+  int32 rating_count = 3; // 1-10
+}
+
+message AddRatingResponse {
+  Rating rating = 1;
+}
+
+message UpdateRatingRequest {
+  string user_id = 1;
+  string movie_id = 2;
+  int32 rating_count = 3; // 1-10
+}
+
+message UpdateRatingResponse {
+  Rating rating = 1;
+}
+
+message GetRatingsRequest {
+  string movie_id = 1;
+}
+
+message GetRatingsResponse {
+  repeated Rating ratings = 1;
+}
+
+message GetUserRatingsRequest {
+  string user_id = 1;
+}
+
+message GetAverageRatingRequest {
+  string movie_id = 1;
+}
+
+message GetAverageRatingResponse {
+  string movie_id = 1;
+  double average_rating = 2;
+  int32 total_ratings = 3;
+  google.protobuf.Timestamp last_updated = 4;
+}
+
+message DeleteRatingRequest {
+  string user_id = 1;
+  string movie_id = 2;
+}
+
+message DeleteRatingResponse {
+  bool success = 1;
+}
+
+// Review messages
+message Review {
+  string id = 1;
+  string movie_id = 2;
+  string user_id = 3;
+  string review_text = 4;
+  google.protobuf.Timestamp review_date = 5;
+  
+  // Relations (опционально)
+  optional string user_name = 6;
+  optional string movie_title = 7;
+}
+
+message AddReviewRequest {
+  string movie_id = 1;
+  string user_id = 2;
+  string review_text = 3;
+}
+
+message AddReviewResponse {
+  Review review = 1;
+}
+
+message UpdateReviewRequest {
+  string review_id = 1;
+  string user_id = 2;
+  string review_text = 3;
+}
+
+message UpdateReviewResponse {
+  Review review = 1;
+}
+
+message GetReviewsRequest {
+  string movie_id = 1;
+}
+
+message GetReviewsResponse {
+  repeated Review reviews = 1;
+}
+
+message GetUserReviewsRequest {
+  string user_id = 1;
+}
+
+message DeleteReviewRequest {
+  string review_id = 1;
+  string user_id = 2;
+}
+
+message DeleteReviewResponse {
+  bool success = 1;
+}
+
+// Comment messages
+message Comment {
+  string id = 1;
+  string movie_id = 2;
+  string user_id = 3;
+  string comment_text = 4;
+  google.protobuf.Timestamp comment_date = 5;
+  
+  // Relations (опционально)
+  optional string user_name = 6;
+  optional string movie_title = 7;
+}
+
+message AddCommentRequest {
+  string movie_id = 1;
+  string user_id = 2;
+  string comment_text = 3;
+}
+
+message AddCommentResponse {
+  Comment comment = 1;
+}
+
+message UpdateCommentRequest {
+  string comment_id = 1;
+  string user_id = 2;
+  string comment_text = 3;
+}
+
+message UpdateCommentResponse {
+  Comment comment = 1;
+}
+
+message GetCommentsRequest {
+  string movie_id = 1;
+}
+
+message GetCommentsResponse {
+  repeated Comment comments = 1;
+}
+
+message GetUserCommentsRequest {
+  string user_id = 1;
+}
+
+message DeleteCommentRequest {
+  string comment_id = 1;
+  string user_id = 2;
+}
+
+message DeleteCommentResponse {
+  bool success = 1;
+}
+
+// Health check
+message HealthCheckRequest {}
+
+message HealthCheckResponse {
+  string status = 1;
+  bool database_connected = 2;
+}

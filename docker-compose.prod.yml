@@ -1,0 +1,132 @@
+# Docker Compose Production Configuration
+# Use this file for production deployment: docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+
+services:
+  # Production overrides for PostgreSQL databases
+  postgres-auth:
+    environment:
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD}  # Must be set in production .env
+    restart: always
+    # Don't expose ports in production (only accessible within Docker network)
+    ports: []
+
+  postgres-cinema:
+    environment:
+      POSTGRES_PASSWORD: ${CINEMA_DB_PASSWORD}
+    restart: always
+    ports: []
+
+  postgres-rating:
+    environment:
+      POSTGRES_PASSWORD: ${RATING_DB_PASSWORD}
+    restart: always
+    ports: []
+
+  postgres-user:
+    environment:
+      POSTGRES_PASSWORD: ${USER_DB_PASSWORD}
+    restart: always
+    ports: []
+
+  # Production overrides for Redis
+  redis:
+    command: >
+      redis-server
+      --requirepass ${REDIS_PASSWORD}
+      --maxmemory ${REDIS_MAX_MEMORY:-512mb}
+      --maxmemory-policy allkeys-lru
+      --appendonly yes
+      --appendfsync everysec
+      --save 900 1
+      --save 300 10
+      --save 60 10000
+      --tcp-backlog 511
+      --timeout 300
+      --tcp-keepalive 300
+    restart: always
+    # Don't expose Redis port in production
+    ports: []
+
+  # Disable Redis Insight in production
+  redis-insight:
+    profiles:
+      - development
+
+  # Production overrides for Auth Service
+  auth-service:
+    environment:
+      # Production logging
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOG_FORMAT: json
+      
+      # Secure database connection
+      DB_SSL_MODE: ${DB_SSL_MODE:-require}
+      
+      # Redis with password
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      
+      # Strong JWT secret (must be set in production .env)
+      JWT_SECRET: ${JWT_SECRET}
+      
+    restart: always
+    # Don't expose gRPC port externally
+    ports: []
+
+  # Production overrides for Cinema Service
+  cinema-service:
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOG_FORMAT: json
+      DB_SSL_MODE: ${DB_SSL_MODE:-require}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    restart: always
+    ports: []
+
+  # Production overrides for Rating Service
+  rating-service:
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOG_FORMAT: json
+      DB_SSL_MODE: ${DB_SSL_MODE:-require}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    restart: always
+    ports: []
+
+  # Production overrides for User Service
+  user-service:
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOG_FORMAT: json
+      DB_SSL_MODE: ${DB_SSL_MODE:-require}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    restart: always
+    ports: []
+
+  # Production overrides for API Gateway
+  api-gateway:
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOG_FORMAT: json
+      
+      # Disable Swagger in production
+      SWAGGER_ENABLED: "false"
+      
+      # Redis with password
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      
+      # Production CORS settings
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
+      
+      # Stricter rate limiting in production
+      RATE_LIMIT_ENABLED: "true"
+      RATE_LIMIT_IP_REQUESTS: ${RATE_LIMIT_IP_REQUESTS:-50}
+      RATE_LIMIT_IP_WINDOW: ${RATE_LIMIT_IP_WINDOW:-1h}
+      RATE_LIMIT_USER_REQUESTS: ${RATE_LIMIT_USER_REQUESTS:-500}
+      RATE_LIMIT_USER_WINDOW: ${RATE_LIMIT_USER_WINDOW:-1h}
+      RATE_LIMIT_AUTH_REQUESTS: ${RATE_LIMIT_AUTH_REQUESTS:-3}
+      RATE_LIMIT_AUTH_WINDOW: ${RATE_LIMIT_AUTH_WINDOW:-5m}
+      
+    restart: always
+    # Only expose API Gateway port
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"

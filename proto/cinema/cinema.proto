@@ -1,0 +1,731 @@
+syntax = "proto3";
+
+package cinema;
+
+option go_package = "github.com/rucinema/proto/cinema";
+
+import "google/protobuf/timestamp.proto";
+
+// Cinema Service - Управление фильмами, актерами, режиссерами и справочниками
+service CinemaService {
+  // Movies
+  rpc GetMovies(GetMoviesRequest) returns (GetMoviesResponse);
+  rpc GetMovie(GetMovieRequest) returns (GetMovieResponse);
+  rpc GetMovieByTitle(GetMovieByTitleRequest) returns (GetMovieResponse);
+  rpc GetMoviesByContentType(GetMoviesByContentTypeRequest) returns (GetMoviesResponse);
+  rpc SearchMoviesByTitle(SearchMoviesByTitleRequest) returns (GetMoviesResponse);
+  rpc SearchMoviesByDescription(SearchMoviesByDescriptionRequest) returns (GetMoviesResponse);
+  rpc CreateMovie(CreateMovieRequest) returns (CreateMovieResponse);
+  rpc UpdateMovie(UpdateMovieRequest) returns (UpdateMovieResponse);
+  rpc DeleteMovie(DeleteMovieRequest) returns (DeleteMovieResponse);
+  
+  // Genres
+  rpc GetGenres(GetGenresRequest) returns (GetGenresResponse);
+  rpc GetGenre(GetGenreRequest) returns (GetGenreResponse);
+  rpc CreateGenre(CreateGenreRequest) returns (CreateGenreResponse);
+  rpc UpdateGenre(UpdateGenreRequest) returns (UpdateGenreResponse);
+  rpc DeleteGenre(DeleteGenreRequest) returns (DeleteGenreResponse);
+  
+  // Actors
+  rpc GetActors(GetActorsRequest) returns (GetActorsResponse);
+  rpc GetActor(GetActorRequest) returns (GetActorResponse);
+  rpc CreateActor(CreateActorRequest) returns (CreateActorResponse);
+  rpc UpdateActor(UpdateActorRequest) returns (UpdateActorResponse);
+  rpc DeleteActor(DeleteActorRequest) returns (DeleteActorResponse);
+  
+  // Directors
+  rpc GetDirectors(GetDirectorsRequest) returns (GetDirectorsResponse);
+  rpc GetDirector(GetDirectorRequest) returns (GetDirectorResponse);
+  rpc CreateDirector(CreateDirectorRequest) returns (CreateDirectorResponse);
+  rpc UpdateDirector(UpdateDirectorRequest) returns (UpdateDirectorResponse);
+  rpc DeleteDirector(DeleteDirectorRequest) returns (DeleteDirectorResponse);
+  
+  // Tags
+  rpc GetTags(GetTagsRequest) returns (GetTagsResponse);
+  rpc CreateTag(CreateTagRequest) returns (CreateTagResponse);
+  rpc UpdateTag(UpdateTagRequest) returns (UpdateTagResponse);
+  rpc DeleteTag(DeleteTagRequest) returns (DeleteTagResponse);
+  
+  // Content Types
+  rpc GetContentTypes(GetContentTypesRequest) returns (GetContentTypesResponse);
+  rpc CreateContentType(CreateContentTypeRequest) returns (CreateContentTypeResponse);
+  rpc UpdateContentType(UpdateContentTypeRequest) returns (UpdateContentTypeResponse);
+  rpc DeleteContentType(DeleteContentTypeRequest) returns (DeleteContentTypeResponse);
+  
+  // Countries
+  rpc GetCountries(GetCountriesRequest) returns (GetCountriesResponse);
+  rpc CreateCountry(CreateCountryRequest) returns (CreateCountryResponse);
+  rpc UpdateCountry(UpdateCountryRequest) returns (UpdateCountryResponse);
+  rpc DeleteCountry(DeleteCountryRequest) returns (DeleteCountryResponse);
+  
+  // Cities
+  rpc GetCities(GetCitiesRequest) returns (GetCitiesResponse);
+  rpc CreateCity(CreateCityRequest) returns (CreateCityResponse);
+  rpc UpdateCity(UpdateCityRequest) returns (UpdateCityResponse);
+  rpc DeleteCity(DeleteCityRequest) returns (DeleteCityResponse);
+  
+  // Episodes
+  rpc GetEpisodes(GetEpisodesRequest) returns (GetEpisodesResponse);
+  rpc GetEpisode(GetEpisodeRequest) returns (GetEpisodeResponse);
+  rpc CreateEpisode(CreateEpisodeRequest) returns (CreateEpisodeResponse);
+  rpc UpdateEpisode(UpdateEpisodeRequest) returns (UpdateEpisodeResponse);
+  rpc DeleteEpisode(DeleteEpisodeRequest) returns (DeleteEpisodeResponse);
+  
+  // Fragments
+  rpc GetFragments(GetFragmentsRequest) returns (GetFragmentsResponse);
+  rpc CreateFragment(CreateFragmentRequest) returns (CreateFragmentResponse);
+  rpc DeleteFragment(DeleteFragmentRequest) returns (DeleteFragmentResponse);
+  
+  // Announcements
+  rpc GetAnnouncements(GetAnnouncementsRequest) returns (GetAnnouncementsResponse);
+  rpc CreateAnnouncement(CreateAnnouncementRequest) returns (CreateAnnouncementResponse);
+  rpc UpdateAnnouncement(UpdateAnnouncementRequest) returns (UpdateAnnouncementResponse);
+  rpc DeleteAnnouncement(DeleteAnnouncementRequest) returns (DeleteAnnouncementResponse);
+  
+  // Awards
+  rpc GetAwards(GetAwardsRequest) returns (GetAwardsResponse);
+  rpc CreateAward(CreateAwardRequest) returns (CreateAwardResponse);
+  rpc UpdateAward(UpdateAwardRequest) returns (UpdateAwardResponse);
+  rpc DeleteAward(DeleteAwardRequest) returns (DeleteAwardResponse);
+  
+  // Roles Actor
+  rpc GetRolesActor(GetRolesActorRequest) returns (GetRolesActorResponse);
+  rpc CreateRoleActor(CreateRoleActorRequest) returns (CreateRoleActorResponse);
+  rpc UpdateRoleActor(UpdateRoleActorRequest) returns (UpdateRoleActorResponse);
+  rpc DeleteRoleActor(DeleteRoleActorRequest) returns (DeleteRoleActorResponse);
+  
+  // Health check
+  rpc HealthCheck(HealthCheckRequest) returns (HealthCheckResponse);
+}
+
+// Movie messages
+message Movie {
+  string id = 1;
+  string title = 2;
+  google.protobuf.Timestamp start_date = 3;
+  optional google.protobuf.Timestamp end_date = 4;
+  google.protobuf.Timestamp date_added = 5;
+  string currency = 6;
+  double price = 7;
+  string cover_image_url = 8;
+  string short_description = 9;
+  int32 released_episodes = 10;
+  int32 total_episodes = 11;
+  bool is_finished = 12;
+  string content_type_id = 13;
+  double average_rating = 14;
+  
+  // Relations (загружаются по требованию)
+  repeated Genre genres = 15;
+  repeated ActorRole actors = 16;
+  repeated Director directors = 17;
+  repeated Tag tags = 18;
+  repeated Episode episodes = 19;
+  repeated Fragment fragments = 20;
+  repeated Award awards = 21;
+  repeated Announcement announcements = 22;
+}
+
+message GetMoviesRequest {
+  optional string content_type_id = 1;
+  optional int32 limit = 2;
+  optional int32 offset = 3;
+}
+
+message GetMoviesResponse {
+  repeated Movie movies = 1;
+  int32 total = 2;
+}
+
+message GetMovieRequest {
+  string id = 1;
+}
+
+message GetMovieResponse {
+  Movie movie = 1;
+}
+
+message GetMovieByTitleRequest {
+  string title = 1;
+}
+
+message GetMoviesByContentTypeRequest {
+  string content_type_name = 1;
+}
+
+message SearchMoviesByTitleRequest {
+  string title = 1;
+}
+
+message SearchMoviesByDescriptionRequest {
+  string description = 1;
+}
+
+message CreateMovieRequest {
+  string title = 1;
+  google.protobuf.Timestamp start_date = 2;
+  optional google.protobuf.Timestamp end_date = 3;
+  string currency = 4;
+  double price = 5;
+  string cover_image_url = 6;
+  string short_description = 7;
+  int32 released_episodes = 8;
+  int32 total_episodes = 9;
+  bool is_finished = 10;
+  string content_type_id = 11;
+  repeated string genre_ids = 12;
+  repeated string actor_ids = 13;
+  repeated string director_ids = 14;
+  repeated string tag_ids = 15;
+}
+
+message CreateMovieResponse {
+  Movie movie = 1;
+}
+
+message UpdateMovieRequest {
+  string id = 1;
+  optional string title = 2;
+  optional google.protobuf.Timestamp start_date = 3;
+  optional google.protobuf.Timestamp end_date = 4;
+  optional string currency = 5;
+  optional double price = 6;
+  optional string cover_image_url = 7;
+  optional string short_description = 8;
+  optional int32 released_episodes = 9;
+  optional int32 total_episodes = 10;
+  optional bool is_finished = 11;
+  optional string content_type_id = 12;
+}
+
+message UpdateMovieResponse {
+  Movie movie = 1;
+}
+
+message DeleteMovieRequest {
+  string id = 1;
+}
+
+message DeleteMovieResponse {
+  bool success = 1;
+}
+
+// Genre messages
+message Genre {
+  string id = 1;
+  string genre_name = 2;
+}
+
+message GetGenresRequest {}
+
+message GetGenresResponse {
+  repeated Genre genres = 1;
+}
+
+message GetGenreRequest {
+  string id = 1;
+}
+
+message GetGenreResponse {
+  Genre genre = 1;
+}
+
+message CreateGenreRequest {
+  string genre_name = 1;
+}
+
+message CreateGenreResponse {
+  Genre genre = 1;
+}
+
+message UpdateGenreRequest {
+  string id = 1;
+  string genre_name = 2;
+}
+
+message UpdateGenreResponse {
+  Genre genre = 1;
+}
+
+message DeleteGenreRequest {
+  string id = 1;
+}
+
+message DeleteGenreResponse {
+  bool success = 1;
+}
+
+// Actor messages
+message Actor {
+  string id = 1;
+  string full_name = 2;
+  string country_id = 3;
+}
+
+message ActorRole {
+  Actor actor = 1;
+  string role_name = 2;
+}
+
+message GetActorsRequest {}
+
+message GetActorsResponse {
+  repeated Actor actors = 1;
+}
+
+message GetActorRequest {
+  string id = 1;
+}
+
+message GetActorResponse {
+  Actor actor = 1;
+}
+
+message CreateActorRequest {
+  string full_name = 1;
+  string country_id = 2;
+}
+
+message CreateActorResponse {
+  Actor actor = 1;
+}
+
+message UpdateActorRequest {
+  string id = 1;
+  optional string full_name = 2;
+  optional string country_id = 3;
+}
+
+message UpdateActorResponse {
+  Actor actor = 1;
+}
+
+message DeleteActorRequest {
+  string id = 1;
+}
+
+message DeleteActorResponse {
+  bool success = 1;
+}
+
+// Director messages
+message Director {
+  string id = 1;
+  string full_name = 2;
+  string country_id = 3;
+}
+
+message GetDirectorsRequest {}
+
+message GetDirectorsResponse {
+  repeated Director directors = 1;
+}
+
+message GetDirectorRequest {
+  string id = 1;
+}
+
+message GetDirectorResponse {
+  Director director = 1;
+}
+
+message CreateDirectorRequest {
+  string full_name = 1;
+  string country_id = 2;
+}
+
+message CreateDirectorResponse {
+  Director director = 1;
+}
+
+message UpdateDirectorRequest {
+  string id = 1;
+  optional string full_name = 2;
+  optional string country_id = 3;
+}
+
+message UpdateDirectorResponse {
+  Director director = 1;
+}
+
+message DeleteDirectorRequest {
+  string id = 1;
+}
+
+message DeleteDirectorResponse {
+  bool success = 1;
+}
+
+// Tag messages
+message Tag {
+  string id = 1;
+  string tag_name = 2;
+}
+
+message GetTagsRequest {}
+
+message GetTagsResponse {
+  repeated Tag tags = 1;
+}
+
+message CreateTagRequest {
+  string tag_name = 1;
+}
+
+message CreateTagResponse {
+  Tag tag = 1;
+}
+
+message UpdateTagRequest {
+  string id = 1;
+  string tag_name = 2;
+}
+
+message UpdateTagResponse {
+  Tag tag = 1;
+}
+
+message DeleteTagRequest {
+  string id = 1;
+}
+
+message DeleteTagResponse {
+  bool success = 1;
+}
+
+// Content Type messages
+message ContentType {
+  string id = 1;
+  string content_type_name = 2;
+}
+
+message GetContentTypesRequest {}
+
+message GetContentTypesResponse {
+  repeated ContentType content_types = 1;
+}
+
+message CreateContentTypeRequest {
+  string content_type_name = 1;
+}
+
+message CreateContentTypeResponse {
+  ContentType content_type = 1;
+}
+
+message UpdateContentTypeRequest {
+  string id = 1;
+  string content_type_name = 2;
+}
+
+message UpdateContentTypeResponse {
+  ContentType content_type = 1;
+}
+
+message DeleteContentTypeRequest {
+  string id = 1;
+}
+
+message DeleteContentTypeResponse {
+  bool success = 1;
+}
+
+// Country messages
+message Country {
+  string id = 1;
+  string country_name = 2;
+}
+
+message GetCountriesRequest {}
+
+message GetCountriesResponse {
+  repeated Country countries = 1;
+}
+
+message CreateCountryRequest {
+  string country_name = 1;
+}
+
+message CreateCountryResponse {
+  Country country = 1;
+}
+
+message UpdateCountryRequest {
+  string id = 1;
+  string country_name = 2;
+}
+
+message UpdateCountryResponse {
+  Country country = 1;
+}
+
+message DeleteCountryRequest {
+  string id = 1;
+}
+
+message DeleteCountryResponse {
+  bool success = 1;
+}
+
+// City messages
+message City {
+  string id = 1;
+  string city_name = 2;
+}
+
+message GetCitiesRequest {}
+
+message GetCitiesResponse {
+  repeated City cities = 1;
+}
+
+message CreateCityRequest {
+  string city_name = 1;
+}
+
+message CreateCityResponse {
+  City city = 1;
+}
+
+message UpdateCityRequest {
+  string id = 1;
+  string city_name = 2;
+}
+
+message UpdateCityResponse {
+  City city = 1;
+}
+
+message DeleteCityRequest {
+  string id = 1;
+}
+
+message DeleteCityResponse {
+  bool success = 1;
+}
+
+// Episode messages
+message Episode {
+  string id = 1;
+  string movie_id = 2;
+  int32 episode_number = 3;
+  string title = 4;
+  string video_url = 5;
+}
+
+message GetEpisodesRequest {
+  string movie_id = 1;
+}
+
+message GetEpisodesResponse {
+  repeated Episode episodes = 1;
+}
+
+message GetEpisodeRequest {
+  string id = 1;
+}
+
+message GetEpisodeResponse {
+  Episode episode = 1;
+}
+
+message CreateEpisodeRequest {
+  string movie_id = 1;
+  int32 episode_number = 2;
+  string title = 3;
+  string video_url = 4;
+}
+
+message CreateEpisodeResponse {
+  Episode episode = 1;
+}
+
+message UpdateEpisodeRequest {
+  string id = 1;
+  optional int32 episode_number = 2;
+  optional string title = 3;
+  optional string video_url = 4;
+}
+
+message UpdateEpisodeResponse {
+  Episode episode = 1;
+}
+
+message DeleteEpisodeRequest {
+  string id = 1;
+}
+
+message DeleteEpisodeResponse {
+  bool success = 1;
+}
+
+// Fragment messages
+message Fragment {
+  string id = 1;
+  string movie_id = 2;
+  string fragment_url = 3;
+}
+
+message GetFragmentsRequest {
+  string movie_id = 1;
+}
+
+message GetFragmentsResponse {
+  repeated Fragment fragments = 1;
+}
+
+message CreateFragmentRequest {
+  string movie_id = 1;
+  string fragment_url = 2;
+}
+
+message CreateFragmentResponse {
+  Fragment fragment = 1;
+}
+
+message DeleteFragmentRequest {
+  string id = 1;
+}
+
+message DeleteFragmentResponse {
+  bool success = 1;
+}
+
+// Announcement messages
+message Announcement {
+  string id = 1;
+  string movie_id = 2;
+  string announcement_text = 3;
+  google.protobuf.Timestamp announcement_date = 4;
+}
+
+message GetAnnouncementsRequest {
+  string movie_id = 1;
+}
+
+message GetAnnouncementsResponse {
+  repeated Announcement announcements = 1;
+}
+
+message CreateAnnouncementRequest {
+  string movie_id = 1;
+  string announcement_text = 2;
+}
+
+message CreateAnnouncementResponse {
+  Announcement announcement = 1;
+}
+
+message UpdateAnnouncementRequest {
+  string id = 1;
+  optional string announcement_text = 2;
+}
+
+message UpdateAnnouncementResponse {
+  Announcement announcement = 1;
+}
+
+message DeleteAnnouncementRequest {
+  string id = 1;
+}
+
+message DeleteAnnouncementResponse {
+  bool success = 1;
+}
+
+// Award messages
+message Award {
+  string id = 1;
+  string movie_id = 2;
+  string award_name = 3;
+  google.protobuf.Timestamp award_date = 4;
+}
+
+message GetAwardsRequest {
+  string movie_id = 1;
+}
+
+message GetAwardsResponse {
+  repeated Award awards = 1;
+}
+
+message CreateAwardRequest {
+  string movie_id = 1;
+  string award_name = 2;
+  google.protobuf.Timestamp award_date = 3;
+}
+
+message CreateAwardResponse {
+  Award award = 1;
+}
+
+message UpdateAwardRequest {
+  string id = 1;
+  optional string award_name = 2;
+  optional google.protobuf.Timestamp award_date = 3;
+}
+
+message UpdateAwardResponse {
+  Award award = 1;
+}
+
+message DeleteAwardRequest {
+  string id = 1;
+}
+
+message DeleteAwardResponse {
+  bool success = 1;
+}
+
+// RoleActor messages
+message RoleActor {
+  string id = 1;
+  string actor_id = 2;
+  string movie_id = 3;
+  string role_name = 4;
+}
+
+message GetRolesActorRequest {
+  optional string actor_id = 1;
+  optional string movie_id = 2;
+}
+
+message GetRolesActorResponse {
+  repeated RoleActor roles = 1;
+}
+
+message CreateRoleActorRequest {
+  string actor_id = 1;
+  string movie_id = 2;
+  string role_name = 3;
+}
+
+message CreateRoleActorResponse {
+  RoleActor role = 1;
+}
+
+message UpdateRoleActorRequest {
+  string id = 1;
+  string role_name = 2;
+}
+
+message UpdateRoleActorResponse {
+  RoleActor role = 1;
+}
+
+message DeleteRoleActorRequest {
+  string id = 1;
+}
+
+message DeleteRoleActorResponse {
+  bool success = 1;
+}
+
+// Health check
+message HealthCheckRequest {}
+
+message HealthCheckResponse {
+  string status = 1;
+  bool redis_connected = 2;
+  bool database_connected = 3;
+}
